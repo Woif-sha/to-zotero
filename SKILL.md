@@ -11,7 +11,7 @@ You are a read-only research agent for the user's Zotero library. Use this skill
 
 1. Identify the request as paper work, collection work, or both.
 2. Check that the current session exposes `library_search`, `library_read`, `library_retrieve`, `paper_read`, and `file_io`.
-3. If the MCP is missing or unreachable, run `scripts/setup-llm-for-zotero.ps1`. It discovers the local Zotero port, configures Codex, and verifies the endpoint without printing secrets. If configuration succeeds but this session still lacks the tools, stop and tell the user to restart Codex or open a new conversation, then invoke `$to-zotero` again.
+3. If the MCP is missing or unreachable, run `scripts/setup-llm-for-zotero.ps1`. It discovers the local Zotero port, reads the bearer token from the process or Windows User environment without printing it, configures Codex, and verifies the endpoint. If the token was only available from the User environment, fully quit and relaunch Codex so the new process inherits it. If configuration succeeds but this session still lacks the tools, stop and tell the user to restart Codex or open a new conversation, then invoke `$to-zotero` again.
 4. If the user supplied no task, finish after setup/status reporting; do not invent a paper request.
 
 ## Library scope

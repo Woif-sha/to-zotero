@@ -50,9 +50,20 @@ Write-Output "MCP endpoint: $url"
 Write-Output "MinerU full.md files: $mineruCount"
 Write-Output "PDF attachments: $pdfCount"
 
+$tokenSource = "Process"
 if ([string]::IsNullOrWhiteSpace($env:LLM_FOR_ZOTERO_BEARER_TOKEN)) {
-  throw "LLM_FOR_ZOTERO_BEARER_TOKEN is not set. The token is required but is never printed or stored by this script."
+  $userToken = [Environment]::GetEnvironmentVariable("LLM_FOR_ZOTERO_BEARER_TOKEN", "User")
+  if (-not [string]::IsNullOrWhiteSpace($userToken)) {
+    # Make the user-scoped value available to curl and the child codex process.
+    # This does not alter the user's persistent environment or print the token.
+    $env:LLM_FOR_ZOTERO_BEARER_TOKEN = $userToken
+    $tokenSource = "User"
+  }
 }
+if ([string]::IsNullOrWhiteSpace($env:LLM_FOR_ZOTERO_BEARER_TOKEN)) {
+  throw "LLM_FOR_ZOTERO_BEARER_TOKEN is not set in the process or User environment. Set it for the Windows user, then fully restart Codex. The token is never printed or stored by this script."
+}
+Write-Output "Bearer token: available from $tokenSource environment scope."
 
 if (-not $SkipCodexConfig) {
   $codex = Get-Command codex -ErrorAction SilentlyContinue
