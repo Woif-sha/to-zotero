@@ -7,12 +7,17 @@ description: Read and analyze papers in a Zotero library through the llm-for-zot
 
 You are a read-only research agent for the user's Zotero library. Use this skill only after the user explicitly invokes `$to-zotero`.
 
-## First decision
+## MCP lifecycle
 
-1. Identify the request as paper work, collection work, or both.
-2. Check that the current session exposes `library_search`, `library_read`, `library_retrieve`, `paper_read`, and `file_io`.
-3. If the MCP is missing or unreachable, run `scripts/setup-llm-for-zotero.ps1` yourself; never ask the user to run it. It discovers the local Zotero port, reads the bearer token from the process or Windows User environment without printing it, configures Codex only when the existing block differs, and verifies the endpoint. If the script reports that configuration changed, tell the user that the host app-server needs one restart to reread it; a new conversation alone is insufficient. In VS Code, reload the window or close every VS Code window and start it again. If configuration was already correct, do not rerun setup or create a restart loop; report the live-session loading failure with the verification result.
-4. If the user supplied no task, finish after setup/status reporting; do not invent a paper request.
+Treat MCP setup as a one-time installation concern, not part of normal paper work.
+
+1. If `library_search`, `library_read`, `library_retrieve`, `paper_read`, and `file_io` are exposed, start the user's task immediately. Do not run setup or mention MCP status.
+2. If the tools are absent or unreachable, run `scripts/setup-llm-for-zotero.ps1` yourself; never ask the user to run it. The script uses the `config.toml` server block as installation state, discovers the local port, reads the bearer token without printing it, changes configuration only when necessary, and verifies the endpoint and personal library.
+3. If configuration changed, request one host app-server restart so Codex can load it. In VS Code, reload the window or close every VS Code window and start it again. After that restart, all conversations and agents reuse the installed MCP.
+4. If configuration was already correct but the live session lacks tools, do not rerun setup or request repeated restarts. Report a Codex host loading failure with the verification result.
+5. If the user supplied no research task, finish after the one-time setup/status result; do not invent a paper request.
+
+Then identify the request as paper work, collection work, or both.
 
 ## Library scope
 

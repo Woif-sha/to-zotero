@@ -24,7 +24,12 @@
     {
       "name": "mcp-setup",
       "prompt": "$to-zotero",
-      "checks": ["agent runs setup without asking the user", "do not rewrite matching configuration", "verify MCP and library scope", "require one host/app-server restart only after a real config change"]
+      "checks": ["agent runs setup without asking the user", "use config.toml as installation state", "do not rewrite matching configuration", "verify MCP and library scope", "require one host/app-server restart only after a real config change"]
+    },
+    {
+      "name": "mcp-already-installed",
+      "prompt": "$to-zotero 查看 Trojan Horse 那篇论文",
+      "checks": ["start paper work immediately when tools exist", "do not run or mention setup", "reuse the installed MCP across agents"]
     }
   ]
 }
