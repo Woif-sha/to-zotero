@@ -65,28 +65,37 @@ if ([string]::IsNullOrWhiteSpace($env:LLM_FOR_ZOTERO_BEARER_TOKEN)) {
 }
 Write-Output "Bearer token: available from $tokenSource environment scope."
 
+$configChanged = $false
 if (-not $SkipCodexConfig) {
   $codex = Get-Command codex -ErrorAction SilentlyContinue
   if ($null -eq $codex) { throw "The codex command was not found on PATH." }
   $codexHomePath = if ([string]::IsNullOrWhiteSpace($env:CODEX_HOME)) { Join-Path $env:USERPROFILE ".codex" } else { $env:CODEX_HOME }
   $configPath = Join-Path $codexHomePath "config.toml"
-  $existing = & codex mcp get $serverName 2>$null
-  if ($LASTEXITCODE -eq 0) { & codex mcp remove $serverName | Out-Null }
-  & codex mcp add $serverName --url $url --bearer-token-env-var LLM_FOR_ZOTERO_BEARER_TOKEN | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw "Failed to add the Codex MCP server." }
+  $block = "[mcp_servers.$serverName]`r`nurl = `"$url`"`r`nbearer_token_env_var = `"LLM_FOR_ZOTERO_BEARER_TOKEN`"`r`nenabled_tools = [" + (($requiredTools | ForEach-Object { '"' + $_ + '"' }) -join ", ") + "]`r`n"
+  $pattern = '(?ms)^\[mcp_servers\.' + [regex]::Escape($serverName) + '\]\r?\n.*?(?=^\[|\z)'
+  $configText = if (Test-Path -LiteralPath $configPath) { Get-Content -Raw -LiteralPath $configPath } else { "" }
+  $currentBlock = [regex]::Match($configText, $pattern).Value
+  $normalize = { param([string]$value) $value.Trim().Replace("`r`n", "`n").Replace("`r", "`n") }
+  $configurationMatches = -not [string]::IsNullOrWhiteSpace($currentBlock) -and (& $normalize $currentBlock) -eq (& $normalize $block)
 
-  if (Test-Path -LiteralPath $configPath) {
-    $configText = Get-Content -Raw -LiteralPath $configPath
-    $block = "[mcp_servers.$serverName]`r`nurl = `"$url`"`r`nbearer_token_env_var = `"LLM_FOR_ZOTERO_BEARER_TOKEN`"`r`nenabled_tools = [" + (($requiredTools | ForEach-Object { '"' + $_ + '"' }) -join ", ") + "]`r`n"
-    $pattern = '(?ms)^\[mcp_servers\.' + [regex]::Escape($serverName) + '\]\r?\n.*?(?=^\[|\z)'
+  if ($configurationMatches) {
+    Write-Output "Codex MCP configuration already correct; config.toml was not changed."
+  } else {
+    $existing = & codex mcp get $serverName 2>$null
+    if ($LASTEXITCODE -eq 0) { & codex mcp remove $serverName | Out-Null }
+    & codex mcp add $serverName --url $url --bearer-token-env-var LLM_FOR_ZOTERO_BEARER_TOKEN | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Failed to add the Codex MCP server." }
+
+    $configText = if (Test-Path -LiteralPath $configPath) { Get-Content -Raw -LiteralPath $configPath } else { "" }
     if ([regex]::IsMatch($configText, $pattern)) {
       $configText = [regex]::Replace($configText, $pattern, $block)
     } else {
       $configText = $configText.TrimEnd() + "`r`n`r`n" + $block
     }
     Set-Content -LiteralPath $configPath -Value $configText -NoNewline
+    $configChanged = $true
+    Write-Output "Codex MCP configuration updated for $serverName."
   }
-  Write-Output "Codex MCP configuration updated for $serverName."
 }
 
 function Invoke-McpJson([string]$body, [switch]$AllowEmpty) {
@@ -155,4 +164,8 @@ Write-Output "MCP initialize: OK ($($initResponse.result.serverInfo.name))"
 Write-Output "Required tools: OK ($($requiredTools -join ', '))"
 Write-Output "Library scope: OK (libraryID $LibraryID, $libraryName)"
 Write-Output "Endpoint verification: OK"
-Write-Output "The endpoint is ready, but a running Codex app-server does not reread config.toml. Fully restart the Codex host (in VS Code: reload the window or close every VS Code window), then create a new conversation before using $serverName."
+if ($configChanged) {
+  Write-Output "Configuration changed. Fully restart the Codex host once so its app-server rereads config.toml; a new conversation alone is insufficient."
+} elseif (-not $SkipCodexConfig) {
+  Write-Output "Configuration was already correct. Do not rerun setup; no config.toml restart cycle was introduced."
+}

@@ -24,7 +24,7 @@
     {
       "name": "mcp-setup",
       "prompt": "$to-zotero",
-      "checks": ["run setup when needed", "verify MCP and library scope", "require a full host/app-server restart after config changes"]
+      "checks": ["agent runs setup without asking the user", "do not rewrite matching configuration", "verify MCP and library scope", "require one host/app-server restart only after a real config change"]
     }
   ]
 }
