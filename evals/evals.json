@@ -24,7 +24,7 @@
     {
       "name": "mcp-setup",
       "prompt": "$to-zotero",
-      "checks": ["run setup when needed", "verify MCP and library scope", "remind user to restart Codex or open a new conversation if tools are not loaded"]
+      "checks": ["run setup when needed", "verify MCP and library scope", "require a full host/app-server restart after config changes"]
     }
   ]
 }
