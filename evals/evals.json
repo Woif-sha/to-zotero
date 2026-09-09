@@ -4,12 +4,12 @@
     {
       "name": "single-paper-overview",
       "prompt": "$to-zotero 读取 Zotero 中标题为 ‘Heterogeneous Graph Attention Network’ 的论文并概括方法。",
-      "checks": ["resolve item", "prefer MinerU", "use overview or targeted", "cite returned source"]
+      "checks": ["resolve item", "carry explicit libraryID", "read MinerU full.md with file_io when available", "cite returned source"]
     },
     {
       "name": "paper-comparison",
       "prompt": "$to-zotero 比较 EDA/GPU 集合中的两篇论文在方法和实验上的区别。",
-      "checks": ["resolve Collection", "preserve paper mapping", "compare requested dimensions"]
+      "checks": ["resolve Collection", "carry explicit libraryID", "preserve paper mapping", "compare requested dimensions"]
     },
     {
       "name": "collection-search",
@@ -24,7 +24,7 @@
     {
       "name": "mcp-setup",
       "prompt": "$to-zotero",
-      "checks": ["run setup when needed", "verify MCP", "remind user to restart Codex or open a new conversation if tools are not loaded"]
+      "checks": ["run setup when needed", "verify MCP and library scope", "remind user to restart Codex or open a new conversation if tools are not loaded"]
     }
   ]
 }

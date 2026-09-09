@@ -8,9 +8,9 @@ Resolve each Collection with `library_search` and `library_read`. Treat a parent
 
 ## Search and synthesis
 
-1. Use `library_retrieve` with the resolved Collection scope for topic search, ranking, aggregation, or large-corpus questions.
+1. Use `library_retrieve` with the resolved `libraryID` and Collection scope for topic search, ranking, aggregation, or large-corpus questions.
 2. Preserve the returned coverage boundary, `paperMatches`, and synthesis digest. Do not describe ranked or sampled matches as exhaustive.
-3. For a manageable set, read the relevant papers with `library_read` and `paper_read`. For a large set, use retrieval to identify representative or high-relevance papers before deeper reads.
+3. For a manageable set, use `library_read` to obtain each paper's `mineruCacheDir`, then read the relevant `full.md` files with `file_io(action:"read")`; use `paper_read` only for PDF fallback or explicit visual requests. For a large set, use retrieval to identify representative or high-relevance papers before deeper reads.
 4. For multiple Collections, analyze each scope separately before comparing them. Report the scope behind every group of findings.
 
 ## Output

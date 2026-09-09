@@ -1,12 +1,13 @@
 [CmdletBinding()]
 param(
-  [switch]$SkipCodexConfig
+  [switch]$SkipCodexConfig,
+  [int]$LibraryID = 1
 )
 
 $ErrorActionPreference = "Stop"
 $defaultPort = 23119
 $serverName = "llm_for_zotero"
-$requiredTools = @("library_search", "library_read", "library_retrieve", "paper_read")
+$requiredTools = @("library_search", "library_read", "library_retrieve", "paper_read", "file_io")
 
 function Get-ProfilePrefs {
   $profileRoot = Join-Path $env:APPDATA "Zotero\Zotero\Profiles"
@@ -133,7 +134,14 @@ $toolNames = @($listResponse.result.tools | ForEach-Object { $_.name })
 $missing = @($requiredTools | Where-Object { $_ -notin $toolNames })
 if ($missing.Count -gt 0) { throw "MCP connected, but required tools are missing: $($missing -join ', ')" }
 
+$libraryProbeRequest = '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"library_search","arguments":{"entity":"libraries","mode":"list","libraryID":' + $LibraryID + '}}}'
+$libraryProbe = Invoke-McpJson $libraryProbeRequest
+$libraryProbeText = $libraryProbe.result.content[0].text | ConvertFrom-Json
+if (-not $libraryProbeText.ok) { throw "MCP tools are available, but libraryID $LibraryID could not be opened. Pass -LibraryID with a valid Zotero library ID." }
+$libraryName = $libraryProbeText.result.results[0].name
+
 Write-Output "MCP initialize: OK ($($initResponse.result.serverInfo.name))"
-Write-Output "Required read tools: OK ($($requiredTools -join ', '))"
+Write-Output "Required tools: OK ($($requiredTools -join ', '))"
+Write-Output "Library scope: OK (libraryID $LibraryID, $libraryName)"
 Write-Output "Endpoint verification: OK"
 Write-Output "If this Codex session does not show the tools yet, restart Codex or open a new conversation before using $serverName."
