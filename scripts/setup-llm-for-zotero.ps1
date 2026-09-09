@@ -1,0 +1,139 @@
+[CmdletBinding()]
+param(
+  [switch]$SkipCodexConfig
+)
+
+$ErrorActionPreference = "Stop"
+$defaultPort = 23119
+$serverName = "llm_for_zotero"
+$requiredTools = @("library_search", "library_read", "library_retrieve", "paper_read")
+
+function Get-ProfilePrefs {
+  $profileRoot = Join-Path $env:APPDATA "Zotero\Zotero\Profiles"
+  if (-not (Test-Path -LiteralPath $profileRoot)) { return $null }
+  $profiles = Get-ChildItem -LiteralPath $profileRoot -Directory -Force -ErrorAction SilentlyContinue
+  foreach ($profile in $profiles) {
+    $prefsPath = Join-Path $profile.FullName "prefs.js"
+    if (Test-Path -LiteralPath $prefsPath) {
+      return [pscustomobject]@{ Path = $prefsPath; Text = Get-Content -Raw -LiteralPath $prefsPath }
+    }
+  }
+  return $null
+}
+
+function Get-PrefString([string]$text, [string]$key) {
+  $escapedKey = [regex]::Escape($key)
+  $match = [regex]::Match($text, ('user_pref\("' + $escapedKey + '",\s*"([^"]*)"\)'))
+  if ($match.Success) { return $match.Groups[1].Value }
+  return $null
+}
+
+$profilePrefs = Get-ProfilePrefs
+if ($null -eq $profilePrefs) { throw "Zotero profile prefs.js was not found. Start Zotero once, then retry." }
+
+$dataDir = Get-PrefString $profilePrefs.Text "extensions.zotero.dataDir"
+if ([string]::IsNullOrWhiteSpace($dataDir)) { $dataDir = Join-Path $env:USERPROFILE "Zotero" }
+$dataDir = $dataDir -replace '\\{2,}', '\'
+$portText = Get-PrefString $profilePrefs.Text "extensions.zotero.httpServer.port"
+$port = $defaultPort
+if ($portText -match '^\d+$' -and [int]$portText -gt 0) { $port = [int]$portText }
+$url = "http://127.0.0.1:$port/llm-for-zotero/mcp"
+
+$mineruRoot = Join-Path $dataDir "llm-for-zotero-mineru"
+$storageRoot = Join-Path $dataDir "storage"
+$mineruCount = if (Test-Path -LiteralPath $mineruRoot) { @(Get-ChildItem -LiteralPath $mineruRoot -Recurse -File -Filter "full.md" -ErrorAction SilentlyContinue).Count } else { 0 }
+$pdfCount = if (Test-Path -LiteralPath $storageRoot) { @(Get-ChildItem -LiteralPath $storageRoot -Recurse -File -Filter "*.pdf" -ErrorAction SilentlyContinue).Count } else { 0 }
+
+Write-Output "Zotero data directory: $dataDir"
+Write-Output "MCP endpoint: $url"
+Write-Output "MinerU full.md files: $mineruCount"
+Write-Output "PDF attachments: $pdfCount"
+
+if ([string]::IsNullOrWhiteSpace($env:LLM_FOR_ZOTERO_BEARER_TOKEN)) {
+  throw "LLM_FOR_ZOTERO_BEARER_TOKEN is not set. The token is required but is never printed or stored by this script."
+}
+
+if (-not $SkipCodexConfig) {
+  $codex = Get-Command codex -ErrorAction SilentlyContinue
+  if ($null -eq $codex) { throw "The codex command was not found on PATH." }
+  $codexHomePath = if ([string]::IsNullOrWhiteSpace($env:CODEX_HOME)) { Join-Path $env:USERPROFILE ".codex" } else { $env:CODEX_HOME }
+  $configPath = Join-Path $codexHomePath "config.toml"
+  $existing = & codex mcp get $serverName 2>$null
+  if ($LASTEXITCODE -eq 0) { & codex mcp remove $serverName | Out-Null }
+  & codex mcp add $serverName --url $url --bearer-token-env-var LLM_FOR_ZOTERO_BEARER_TOKEN | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Failed to add the Codex MCP server." }
+
+  if (Test-Path -LiteralPath $configPath) {
+    $configText = Get-Content -Raw -LiteralPath $configPath
+    $block = "[mcp_servers.$serverName]`r`nurl = `"$url`"`r`nbearer_token_env_var = `"LLM_FOR_ZOTERO_BEARER_TOKEN`"`r`nenabled_tools = [" + (($requiredTools | ForEach-Object { '"' + $_ + '"' }) -join ", ") + "]`r`n"
+    $pattern = '(?ms)^\[mcp_servers\.' + [regex]::Escape($serverName) + '\]\r?\n.*?(?=^\[|\z)'
+    if ([regex]::IsMatch($configText, $pattern)) {
+      $configText = [regex]::Replace($configText, $pattern, $block)
+    } else {
+      $configText = $configText.TrimEnd() + "`r`n`r`n" + $block
+    }
+    Set-Content -LiteralPath $configPath -Value $configText -NoNewline
+  }
+  Write-Output "Codex MCP configuration updated for $serverName."
+}
+
+function Invoke-McpJson([string]$body, [switch]$AllowEmpty) {
+  $requestPath = Join-Path ([IO.Path]::GetTempPath()) ("to-zotero-request-" + [guid]::NewGuid().ToString("N") + ".json")
+  [IO.File]::WriteAllText($requestPath, $body, (New-Object System.Text.UTF8Encoding($false)))
+  $curlArgs = @(
+    "-sS", "--max-time", "15", "-X", "POST",
+    "-H", "Authorization: Bearer $($env:LLM_FOR_ZOTERO_BEARER_TOKEN)",
+    "-H", "Content-Type: application/json",
+    "-H", "Accept: application/json, text/event-stream",
+    "--data-binary", "@$requestPath", $url
+  )
+  try {
+    $raw = & curl.exe @curlArgs 2>$null
+    if ($LASTEXITCODE -ne 0) { throw "MCP endpoint request failed. Start Zotero and verify the llm-for-zotero MCP endpoint." }
+    $rawText = ($raw -join "`n").Trim()
+    if ([string]::IsNullOrWhiteSpace($rawText)) {
+      if ($AllowEmpty) { return $null }
+      throw "MCP endpoint returned an empty response."
+    }
+    try { return ($rawText | ConvertFrom-Json) }
+    catch { throw "MCP endpoint returned invalid JSON." }
+  } finally {
+    Remove-Item -LiteralPath $requestPath -Force -ErrorAction SilentlyContinue
+  }
+}
+
+function Send-McpNotification([string]$body) {
+  $requestPath = Join-Path ([IO.Path]::GetTempPath()) ("to-zotero-request-" + [guid]::NewGuid().ToString("N") + ".json")
+  [IO.File]::WriteAllText($requestPath, $body, (New-Object System.Text.UTF8Encoding($false)))
+  $curlArgs = @(
+    "-sS", "--max-time", "15", "-X", "POST",
+    "-H", "Authorization: Bearer $($env:LLM_FOR_ZOTERO_BEARER_TOKEN)",
+    "-H", "Content-Type: application/json",
+    "-H", "Accept: application/json, text/event-stream",
+    "--data-binary", "@$requestPath", $url
+  )
+  try {
+    & curl.exe @curlArgs 1>$null 2>$null
+    if ($LASTEXITCODE -ne 0) { throw "MCP initialization notification failed." }
+  } finally {
+    Remove-Item -LiteralPath $requestPath -Force -ErrorAction SilentlyContinue
+  }
+}
+
+$initialize = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"to-zotero-setup","version":"1.0.0"}}}'
+$initResponse = Invoke-McpJson $initialize
+if ($null -eq $initResponse.result.serverInfo) { throw "MCP initialize did not return server information." }
+
+$initialized = '{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}'
+Send-McpNotification $initialized
+
+$listRequest = '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
+$listResponse = Invoke-McpJson $listRequest
+$toolNames = @($listResponse.result.tools | ForEach-Object { $_.name })
+$missing = @($requiredTools | Where-Object { $_ -notin $toolNames })
+if ($missing.Count -gt 0) { throw "MCP connected, but required tools are missing: $($missing -join ', ')" }
+
+Write-Output "MCP initialize: OK ($($initResponse.result.serverInfo.name))"
+Write-Output "Required read tools: OK ($($requiredTools -join ', '))"
+Write-Output "Endpoint verification: OK"
+Write-Output "If this Codex session does not show the tools yet, restart Codex or open a new conversation before using $serverName."

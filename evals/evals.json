@@ -1,0 +1,30 @@
+{
+  "skill": "to-zotero",
+  "cases": [
+    {
+      "name": "single-paper-overview",
+      "prompt": "$to-zotero 读取 Zotero 中标题为 ‘Heterogeneous Graph Attention Network’ 的论文并概括方法。",
+      "checks": ["resolve item", "prefer MinerU", "use overview or targeted", "cite returned source"]
+    },
+    {
+      "name": "paper-comparison",
+      "prompt": "$to-zotero 比较 EDA/GPU 集合中的两篇论文在方法和实验上的区别。",
+      "checks": ["resolve Collection", "preserve paper mapping", "compare requested dimensions"]
+    },
+    {
+      "name": "collection-search",
+      "prompt": "$to-zotero 在 EDA 集合及其子集合中检索 GPU 稀疏求解相关论文。",
+      "checks": ["include descendants by default", "use collection-scoped retrieval", "state coverage boundary"]
+    },
+    {
+      "name": "large-collection-synthesis",
+      "prompt": "$to-zotero 总结 EDA 集合中海量论文的主要研究路线并比较不同方法。",
+      "checks": ["aggregate before deep reads", "identify representative papers", "do not claim exhaustive full-text coverage"]
+    },
+    {
+      "name": "mcp-setup",
+      "prompt": "$to-zotero",
+      "checks": ["run setup when needed", "verify MCP", "remind user to restart Codex or open a new conversation if tools are not loaded"]
+    }
+  ]
+}
