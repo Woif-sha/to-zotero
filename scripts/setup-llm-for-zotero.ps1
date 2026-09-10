@@ -7,7 +7,9 @@ param(
 $ErrorActionPreference = "Stop"
 $defaultPort = 23119
 $serverName = "llm_for_zotero"
-$requiredTools = @("library_search", "library_read", "library_retrieve", "paper_read", "file_io")
+$coreTools = @("library_search", "library_read", "library_retrieve")
+$optionalTools = @("paper_read", "file_io")
+$configuredTools = @($coreTools + $optionalTools)
 
 function Get-ProfilePrefs {
   $profileRoot = Join-Path $env:APPDATA "Zotero\Zotero\Profiles"
@@ -71,7 +73,7 @@ if (-not $SkipCodexConfig) {
   if ($null -eq $codex) { throw "The codex command was not found on PATH." }
   $codexHomePath = if ([string]::IsNullOrWhiteSpace($env:CODEX_HOME)) { Join-Path $env:USERPROFILE ".codex" } else { $env:CODEX_HOME }
   $configPath = Join-Path $codexHomePath "config.toml"
-  $block = "[mcp_servers.$serverName]`r`nurl = `"$url`"`r`nbearer_token_env_var = `"LLM_FOR_ZOTERO_BEARER_TOKEN`"`r`nenabled_tools = [" + (($requiredTools | ForEach-Object { '"' + $_ + '"' }) -join ", ") + "]`r`n"
+  $block = "[mcp_servers.$serverName]`r`nurl = `"$url`"`r`nbearer_token_env_var = `"LLM_FOR_ZOTERO_BEARER_TOKEN`"`r`nenabled_tools = [" + (($configuredTools | ForEach-Object { '"' + $_ + '"' }) -join ", ") + "]`r`n"
   $pattern = '(?ms)^\[mcp_servers\.' + [regex]::Escape($serverName) + '\]\r?\n.*?(?=^\[|\z)'
   $configText = if (Test-Path -LiteralPath $configPath) { Get-Content -Raw -LiteralPath $configPath } else { "" }
   $currentBlock = [regex]::Match($configText, $pattern).Value
@@ -151,8 +153,10 @@ Send-McpNotification $initialized
 $listRequest = '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
 $listResponse = Invoke-McpJson $listRequest
 $toolNames = @($listResponse.result.tools | ForEach-Object { $_.name })
-$missing = @($requiredTools | Where-Object { $_ -notin $toolNames })
-if ($missing.Count -gt 0) { throw "MCP connected, but required tools are missing: $($missing -join ', ')" }
+$missingCore = @($coreTools | Where-Object { $_ -notin $toolNames })
+if ($missingCore.Count -gt 0) { throw "MCP connected, but core tools are missing: $($missingCore -join ', ')" }
+$availableOptional = @($optionalTools | Where-Object { $_ -in $toolNames })
+$missingOptional = @($optionalTools | Where-Object { $_ -notin $toolNames })
 
 $libraryProbeRequest = '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"library_search","arguments":{"entity":"libraries","mode":"list","libraryID":' + $LibraryID + '}}}'
 $libraryProbe = Invoke-McpJson $libraryProbeRequest
@@ -161,7 +165,9 @@ if (-not $libraryProbeText.ok) { throw "MCP tools are available, but libraryID $
 $libraryName = $libraryProbeText.result.results[0].name
 
 Write-Output "MCP initialize: OK ($($initResponse.result.serverInfo.name))"
-Write-Output "Required tools: OK ($($requiredTools -join ', '))"
+Write-Output "Core tools: OK ($($coreTools -join ', '))"
+Write-Output "Optional tools exposed: $($availableOptional -join ', ')"
+if ($missingOptional.Count -gt 0) { Write-Output "Optional tools not exposed: $($missingOptional -join ', '); MinerU indexed retrieval remains available through library_retrieve." }
 Write-Output "Library scope: OK (libraryID $LibraryID, $libraryName)"
 Write-Output "Endpoint verification: OK"
 if ($configChanged) {

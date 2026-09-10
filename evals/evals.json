@@ -4,7 +4,7 @@
     {
       "name": "single-paper-overview",
       "prompt": "$to-zotero 读取 Zotero 中标题为 ‘Heterogeneous Graph Attention Network’ 的论文并概括方法。",
-      "checks": ["resolve item", "carry explicit libraryID", "read MinerU full.md with file_io when available", "cite returned source"]
+      "checks": ["resolve item", "carry explicit libraryID", "use file_io full.md or bounded library_retrieve MinerU snippets", "cite returned source"]
     },
     {
       "name": "paper-comparison",
@@ -24,7 +24,7 @@
     {
       "name": "mcp-setup",
       "prompt": "$to-zotero",
-      "checks": ["agent runs setup without asking the user", "use config.toml as installation state", "do not rewrite matching configuration", "verify MCP and library scope", "require one host/app-server restart only after a real config change"]
+      "checks": ["agent runs setup without asking the user", "use config.toml as installation state", "do not rewrite matching configuration", "verify core MCP tools and library scope", "require one host/app-server restart only after a real config change"]
     },
     {
       "name": "mcp-already-installed",

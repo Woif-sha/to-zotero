@@ -5,8 +5,9 @@
 Use this priority:
 
 1. The confirmed MinerU cache's `full.md` read through `file_io`.
-2. The matching PDF source when MinerU is absent or unusable.
-3. An explicit evidence gap when neither source is available.
+2. Bounded `library_retrieve` snippets whose returned `sourceKind` is `mineru`.
+3. The matching PDF source when both MinerU paths are absent or unusable.
+4. An explicit evidence gap when none of these sources is available.
 
 Say which source was used. If the user says MinerU only, stop at step 1 when it is unavailable. A figure request may use the tool's figure or visual mode; do not promise that every visual result came from a MinerU image unless the tool identifies that source.
 
@@ -19,4 +20,4 @@ Keep these evidence layers separate:
 - figure or table evidence;
 - model synthesis or inference.
 
-Use tool-provided `sourceLabel` and quote anchors. Page numbers or quotations require returned evidence; never manufacture them.
+Use tool-provided `sourceLabel`, `sourceKind`, and quote anchors. Page numbers or quotations require returned evidence; never manufacture them. A retrieval snippet is not a complete-paper read; preserve its returned coverage boundary.
