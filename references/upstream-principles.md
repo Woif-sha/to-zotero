@@ -8,4 +8,4 @@ This skill follows the read-side principles in llm-for-zotero's agent guidance a
 - use broader aggregation for library or Collection analysis;
 - ground answers in returned paper evidence and state uncertainty.
 
-The Codex adaptation adds only local concerns: explicit user invocation, the read-tool allowlist, dynamic MCP setup, explicit library scope, Zotero Collection-tree scope, MinerU-first source selection, and the Codex restart reminder after a newly configured MCP is not visible in the current session.
+The Codex adaptation adds Zotero-triggered invocation, explicit setup, library and Collection scope, and Zotero-first source selection.

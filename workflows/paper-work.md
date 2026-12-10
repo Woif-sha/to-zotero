@@ -17,5 +17,3 @@ Use this workflow for one or more identified papers, including understanding, me
 4. Separate direct evidence from synthesis and inference. State when a conclusion is based on metadata or retrieved summaries rather than full text.
 
 Completion means every paper used in the answer has an identified item and source, every requested comparison dimension is addressed or marked unavailable, and no claim exceeds the retrieved evidence.
-
-If a large retrieval response disconnects, retry once with one focused query and the smaller limits above. Do not repeat the same large request or claim evidence that was not returned.
