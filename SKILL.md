@@ -36,6 +36,6 @@ For a Zotero paper question, start with Zotero. Retrieve MinerU text for the res
 - Keep each claim attached to the paper and Collection scope that supports it.
 - Distinguish metadata, abstract, MinerU Markdown, PDF text, figures, retrieved synthesis, and model inference.
 - Preserve retrieval coverage boundaries; sampled or ranked matches are not exhaustive library conclusions.
-- Lead with the answer and name the relevant paper, figure, or table. When a key conclusion needs direct textual support, quote one short excerpt in a Markdown blockquote. Provide links to Markdown line numbers or PDFs only when explicitly requested.
-- For a figure, read the matched PDF with `mode:"figures"` and its `figureLabels`. Use the same verified local image path for the Markdown preview and the original-image link on the next line.
+- Explain the evidence in your own words and name the paper, section, figure, or table. Omit `full.md` excerpts and line links. Give PDF links on request.
+- Match each figure or table by number and caption in the attachment's MinerU `content_list.json`. Resolve `img_path` to an absolute local path and use it for the preview and the link below. Label the link with the paper name and figure or table number. For uncached figures, use `paper_read` in `figures` mode on the same PDF.
 - Use the smallest read that answers the question: a bounded `library_retrieve` query, or `overview`, `targeted`, `full`, `figures`, `visual`, or `capture` when `paper_read` is the appropriate source.
