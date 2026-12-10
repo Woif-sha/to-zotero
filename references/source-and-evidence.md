@@ -14,4 +14,4 @@ Keep these evidence layers separate:
 - figure or table evidence;
 - model synthesis or inference.
 
-Use tool-provided `sourceLabel` and `sourceKind`. Quote the returned text and verify page numbers against the source. A retrieval snippet represents only the coverage returned by the tool.
+Use tool-provided `sourceLabel` and `sourceKind`. When quoting, use the returned text. Verify page numbers against the source. A retrieval snippet represents only the coverage returned by the tool.

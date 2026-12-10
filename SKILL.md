@@ -9,7 +9,7 @@ Use the user's Zotero library read-only. Reuse the confirmed Zotero item for fol
 
 ## MCP lifecycle
 
-For research requests, start with the available Zotero MCP tools. If Zotero is unavailable, follow the source priority below.
+For research requests, start with the chat's Zotero tools. If a needed tool is missing, get the configured loopback endpoint and bearer-token environment variable with `codex mcp get llm_for_zotero --json`. Keep the credential out of output. Initialize the MCP session (`initialize`, then `notifications/initialized`) and try the needed read-only `tools/call` once. Continue through that endpoint if it works. If no local endpoint is configured or the call fails, follow the source priority below.
 
 For a standalone `$to-zotero` or an explicit setup request, report status if the tools are available. Otherwise run `scripts/setup-llm-for-zotero.ps1` and report the result. Request one host restart if the script changed the configuration.
 
@@ -36,5 +36,6 @@ For a Zotero paper question, start with Zotero. Retrieve MinerU text for the res
 - Keep each claim attached to the paper and Collection scope that supports it.
 - Distinguish metadata, abstract, MinerU Markdown, PDF text, figures, retrieved synthesis, and model inference.
 - Preserve retrieval coverage boundaries; sampled or ranked matches are not exhaustive library conclusions.
-- Lead with the answer and name the relevant paper, figure, or table. Use short Markdown blockquotes for verified excerpts. For a figure, read the matched PDF with `mode:"figures"` and its `figureLabels`. Use the same verified local image path for the Markdown preview and the original-image link on the next line.
+- Lead with the answer and name the relevant paper, figure, or table. When a key conclusion needs direct textual support, quote one short excerpt in a Markdown blockquote. Provide links to Markdown line numbers or PDFs only when explicitly requested.
+- For a figure, read the matched PDF with `mode:"figures"` and its `figureLabels`. Use the same verified local image path for the Markdown preview and the original-image link on the next line.
 - Use the smallest read that answers the question: a bounded `library_retrieve` query, or `overview`, `targeted`, `full`, `figures`, `visual`, or `capture` when `paper_read` is the appropriate source.
