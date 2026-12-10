@@ -9,7 +9,7 @@ Use the user's Zotero library read-only. Reuse the confirmed Zotero item for fol
 
 ## MCP lifecycle
 
-For research requests, start with the chat's Zotero tools. If a needed tool is missing, get the configured loopback endpoint and bearer-token environment variable with `codex mcp get llm_for_zotero --json`. Keep the credential out of output. Initialize the MCP session (`initialize`, then `notifications/initialized`) and try the needed read-only `tools/call` once. Continue through that endpoint if it works. If no local endpoint is configured or the call fails, follow the source priority below.
+For research requests, start with the chat's Zotero tools. If a needed tool is missing, get the configured loopback endpoint and bearer-token environment variable with `codex mcp get llm_for_zotero --json`. Before connecting and for each direct call, require `enabled` to be `true`, the target tool to be included in `enabled_tools` if that list is set, and the target tool to be absent from `disabled_tools`. Keep the credential out of output. Initialize the MCP session (`initialize`, then `notifications/initialized`) and try the needed read-only `tools/call` once. Continue through that endpoint if it works. If direct access is disallowed or unavailable, or the call fails, follow the source priority below using the remaining enabled tools.
 
 For a standalone `$to-zotero` or an explicit setup request, report status if the tools are available. Otherwise run `scripts/setup-llm-for-zotero.ps1` and report the result. Request one host restart if the script changed the configuration.
 
