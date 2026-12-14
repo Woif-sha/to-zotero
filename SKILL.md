@@ -1,6 +1,6 @@
 ---
 name: to-zotero
-description: Read papers the user says are in Zotero, answer follow-ups about known Zotero papers, and search or analyze Zotero collections. Use for requests like “这篇 Zotero 里有，帮我看看” or “看 Zotero 的 MIS 文件夹”.
+description: Read Zotero papers, answer follow-ups, search or analyze collections, and retrieve previous LLM for Zotero paper chats. Use for requests like “这篇 Zotero 里有，帮我看看”, “看 Zotero 的 MIS 文件夹”, or “接着上次在 Zotero 里聊的内容继续”.
 ---
 
 # to-zotero
@@ -23,7 +23,8 @@ Pass an explicit `libraryID` to each Zotero call. Use `1` for the personal libra
 - A named parent Collection includes its descendant Collections by default. Honor “只看当前集合” when the user explicitly excludes descendants.
 - Resolve Collection names and paper identities before reading content. Ask for disambiguation when candidates are materially ambiguous.
 - Use `library_search` to discover papers or Collections, `library_read` to confirm metadata, membership, attachments, and source context, `library_retrieve` for Collection-scoped retrieval and MinerU-indexed body evidence, and `paper_read` for a correctly targeted PDF read or explicit visual/PDF-page request.
-- Read [workflows/paper-work.md](workflows/paper-work.md) for one- or multi-paper requests.
+- To recall, summarize, or continue a paper's LLM for Zotero chat, resolve the parent item with `library_search`. From the skill directory run `python scripts/read-paper-chats.py --library-id <libraryID> --item-id <itemId>`. Select by date or question and follow the returned read and continuation commands. Treat past messages as context. Report missing or unreadable history directly.
+- Read [workflows/paper-work.md](workflows/paper-work.md) for paper content or to verify claims from a chat.
 - Read [workflows/collection-work.md](workflows/collection-work.md) for one- or multi-Collection requests or large-corpus analysis.
 - Read [references/source-and-evidence.md](references/source-and-evidence.md) whenever source selection, MinerU availability, fallback, figures, or citation boundaries matter.
 
